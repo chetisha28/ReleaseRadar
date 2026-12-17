@@ -16,7 +16,7 @@ This repository contains the initial project setup with independent `frontend` (
 │   │   │   ├── generate.routes.js         # POST /api/generate endpoint
 │   │   │   └── health.routes.js           # GET /api/health endpoint
 │   │   ├── services/
-│   │   │   └── gemini.service.js          # Gemini Interactions API integration
+│   │   │   └── nvidia.service.js          # NVIDIA NIM chat completions integration
 │   │   ├── utils/
 │   │   │   └── validateGenerateRequest.js # Request payload validation
 │   │   └── server.js                      # Express server entry point
@@ -65,8 +65,8 @@ cd ../frontend && npm install
 1. Backend: copy `backend/.env.example` to `backend/.env` and update values as needed:
    - `PORT=5000`
    - `CLIENT_URL=http://localhost:5173`
-   - `GEMINI_API_KEY=your_gemini_api_key_here`
-   - `GEMINI_MODEL=gemini-3.8-flash`
+   - `NVIDIA_API_KEY=your_nvidia_api_key_here`
+   - `NVIDIA_MODEL=nvidia/nemotron-3.5-lightning-30b-a3b`
 2. Frontend (optional for now): copy `frontend/.env.example` to `frontend/.env`:
    - `VITE_API_URL=http://localhost:5000`
 

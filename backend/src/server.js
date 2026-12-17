@@ -32,10 +32,10 @@ app.use((err, req, res, _next) => {
 });
 
 app.listen(PORT, () => {
-  const geminiStatus = process.env.GEMINI_API_KEY?.trim()
+  const nvidiaKeyStatus = process.env.NVIDIA_API_KEY?.trim()
     ? 'configured'
     : 'missing';
 
   console.log(`ReleaseKit backend running on http://localhost:${PORT}`);
-  console.log(`GEMINI_API_KEY status: ${geminiStatus}`);
+  console.log(`NVIDIA_API_KEY status: ${nvidiaKeyStatus}`);
 });

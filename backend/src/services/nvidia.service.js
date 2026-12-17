@@ -1,6 +1,7 @@
-import { GoogleGenAI } from '@google/genai';
+import OpenAI from 'openai';
 
-const DEFAULT_GEMINI_MODEL = 'gemini-4-hydrogen';
+const NVIDIA_BASE_URL = 'https://integrate.api.nvidia.com/v1';
+const DEFAULT_NVIDIA_MODEL = 'nvidia/nemotron-3.5-lightning-30b-a3b';
 const EXPECTED_TITLE_COUNT = 5;
 const MIN_HASHTAG_COUNT = 8;
 const MAX_HASHTAG_COUNT = 12;
@@ -14,15 +15,17 @@ export class ServiceError extends Error {
   }
 }
 
+// Keep schema free of minItems/maxItems/minimum/maximum so NVIDIA NIM guided decoding stays fast;
+// exact counts and index bounds are enforced in parseAndValidateAiResponse.
 const RELEASE_METADATA_SCHEMA = {
   type: 'object',
+  additionalProperties: false,
   properties: {
     titles: {
       type: 'array',
-      minItems: EXPECTED_TITLE_COUNT,
-      maxItems: EXPECTED_TITLE_COUNT,
       items: {
         type: 'object',
+        additionalProperties: false,
         properties: {
           text: { type: 'string' },
           angle: { type: 'string' },
@@ -33,15 +36,9 @@ const RELEASE_METADATA_SCHEMA = {
     description: { type: 'string' },
     hashtags: {
       type: 'array',
-      minItems: MIN_HASHTAG_COUNT,
-      maxItems: MAX_HASHTAG_COUNT,
       items: { type: 'string' },
     },
-    recommendedTitleIndex: {
-      type: 'integer',
-      minimum: 0,
-      maximum: EXPECTED_TITLE_COUNT - 1,
-    },
+    recommendedTitleIndex: { type: 'integer' },
     recommendationReason: { type: 'string' },
   },
   required: [
@@ -54,16 +51,16 @@ const RELEASE_METADATA_SCHEMA = {
 };
 
 const SYSTEM_INSTRUCTION = [
-  'You are ReleaseRadar, a seasoned YouTube release strategist for an independent music and film studio.',
-  'Generate creator-ready YouTube metadata tailored to the release details.',
+  'You are ReleaseKit, a seasoned YouTube release strategist for an independent music and film studio.',
+  'Generate creator-ready YouTube release metadata strictly following the JSON schema.',
   'Rules:',
-  '- Return valid JSON matching the requested schema.',
-  '- Generate exactly 5 distinct YouTube title suggestions with a brief creative angle for each.',
-  '- Generate 1 engaging, ready-to-publish YouTube description appropriate for the media type, mood, language, and style.',
-  '- Generate between 8 and 12 relevant YouTube hashtags (each starting with # with no spaces).',
-  '- Choose recommendedTitleIndex (0 to 4) for the strongest title and explain briefly why it works in recommendationReason.',
-  '- NEVER invent unprovided facts such as artist names, cast or crew names, record labels, filming locations, release dates, or external links.',
-  '- Avoid generic AI cliches; write like a real music and film studio marketing team.',
+  '- Return ONLY valid JSON matching the schema.',
+  '- Generate exactly 5 distinct YouTube title suggestions, each with a concise angle explaining why it works.',
+  '- Generate 1 engaging, ready-to-publish YouTube description tailored to the media type, mood, language, and style.',
+  '- Generate 10 relevant YouTube hashtags (strictly between 8 and 12 items, each starting with # and containing no spaces).',
+  '- Set recommendedTitleIndex to an integer from 0 to 4 identifying the strongest title, and explain why in recommendationReason.',
+  '- NEVER invent facts, production details, instruments, cast members, crew, artist names, filming locations, release dates, or links that the user did not provide.',
+  '- Avoid generic AI cliches; write authentic copy suited for a real music or film studio.',
 ].join('\n');
 
 function buildPrompt({ mediaType, topic, mood, language, style }) {
@@ -72,44 +69,30 @@ function buildPrompt({ mediaType, topic, mood, language, style }) {
   return [
     `Create YouTube release packaging for the following ${mediaLabel}:`,
     `- Media Type: ${mediaLabel}`,
-    `- Concept / Topic: ${topic}`,
+    `- Topic / Concept: ${topic}`,
     `- Mood: ${mood}`,
     `- Language: ${language}`,
-    `- Packaging Style: ${style}`,
+    `- Style: ${style}`,
     '',
-    'Guidance:',
-    '- Match the title tone, description copy, and hashtags to the requested language and style.',
-    '- For Hinglish, blend natural conversational Hindi (Roman script) and English.',
-    '- Keep all details strictly grounded in the provided concept without fabricating credits or facts.',
+    'Requirements:',
+    '- Exactly 5 items in titles.',
+    '- Between 8 and 12 items in hashtags.',
+    '- Write titles, description, and hashtags appropriate for the requested language and style.',
+    '- If language is Hindi, write natural Hindi (Devanagari or natural Hindi phrasing appropriate for YouTube audiences) matching the mood and topic.',
+    '- If language is Hinglish, blend natural conversational Hindi (Roman script) and English.',
+    '- Stay strictly grounded in the provided topic without inventing unstated credits or production details.',
   ].join('\n');
 }
 
 function sanitizeErrorForLog(error) {
   const rawMessage = error?.message || String(error);
-  return rawMessage.replace(/AIza[0-9A-Za-z_-]{10,}/g, '[REDACTED_KEY]');
-}
-
-function extractJsonText(interaction) {
-  if (typeof interaction?.output_text === 'string' && interaction.output_text.trim()) {
-    return interaction.output_text.trim();
-  }
-
-  for (const step of interaction?.steps ?? []) {
-    if (step?.type === 'model_output' && Array.isArray(step.content)) {
-      const text = step.content
-        .filter((block) => block?.type === 'text' && typeof block.text === 'string')
-        .map((block) => block.text)
-        .join('')
-        .trim();
-      if (text) return text;
-    }
-  }
-
-  return '';
+  return rawMessage
+    .replace(/nvapi-[0-9A-Za-z_-]+/g, '[REDACTED_KEY]')
+    .replace(/Bearer\s+[0-9A-Za-z._-]+/gi, 'Bearer [REDACTED]');
 }
 
 function parseAndValidateAiResponse(rawText) {
-  if (!rawText) {
+  if (typeof rawText !== 'string' || !rawText.trim()) {
     throw new ServiceError('AI service returned an empty response.', 502);
   }
 
@@ -196,50 +179,46 @@ function parseAndValidateAiResponse(rawText) {
   };
 }
 
-function getErrorStatus(error) {
-  return (
-    error?.status ??
-    error?.statusCode ??
-    error?.cause?.statusCode ??
-    error?.cause?.status
-  );
-}
-
-function mapGeminiError(error) {
+function mapNvidiaError(error) {
   if (error instanceof ServiceError) {
     return error;
   }
 
-  const status = getErrorStatus(error);
-  if (status === 429) {
-    return new ServiceError(
-      'Gemini API rate limit reached. Please wait a moment and try again.',
-      429
-    );
-  }
-
-  if (status === 503) {
-    return new ServiceError(
-      'AI service is temporarily unavailable due to high demand. Please try again shortly.',
-      503
-    );
-  }
-
+  const status = error?.status;
   if (status === 401 || status === 403) {
     return new ServiceError(
-      'AI service authentication failed. Please verify server API key configuration.',
+      'AI service authentication failed. Please check server API key configuration.',
       502
     );
   }
 
-  if (status === 400 || status === 404) {
+  if (status === 402) {
+    return new ServiceError(
+      'AI service credits exhausted. Please check your NVIDIA NIM account credits.',
+      502
+    );
+  }
+
+  if (status === 429) {
+    return new ServiceError(
+      'AI service rate limit exceeded. Please wait a moment and try again.',
+      429
+    );
+  }
+
+  if (status === 400 || status === 404 || status === 422) {
     return new ServiceError(
       'AI service rejected the generation request or model configuration.',
       502
     );
   }
 
-  if (error?.name === 'APIConnectionTimeoutError' || error?.name === 'TimeoutError') {
+  if (
+    error instanceof OpenAI.APIConnectionTimeoutError ||
+    error?.name === 'APIConnectionTimeoutError' ||
+    error?.name === 'TimeoutError' ||
+    /timed out/i.test(error?.message || '')
+  ) {
     return new ServiceError(
       'AI service request timed out. Please try again.',
       504
@@ -253,47 +232,56 @@ function mapGeminiError(error) {
 }
 
 /**
- * Calls the Gemini Interactions API to generate structured YouTube release metadata.
+ * Calls NVIDIA NIM Chat Completions to generate structured YouTube release metadata.
  */
 export async function generateReleaseMetadata(params) {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  const apiKey = process.env.NVIDIA_API_KEY?.trim();
   if (!apiKey) {
-    console.error('[GeminiService] Generation requested but GEMINI_API_KEY is missing.');
+    console.error('[NvidiaService] Generation requested but NVIDIA_API_KEY is missing.');
     throw new ServiceError(
-      'AI service is not configured. Missing GEMINI_API_KEY on the server.',
+      'AI service is not configured. Missing NVIDIA_API_KEY on the server.',
       503
     );
   }
 
-  const model = process.env.GEMINI_MODEL?.trim() || DEFAULT_GEMINI_MODEL;
-  const ai = new GoogleGenAI({ apiKey });
+  const model = process.env.NVIDIA_MODEL?.trim() || DEFAULT_NVIDIA_MODEL;
+  const client = new OpenAI({
+    apiKey,
+    baseURL: NVIDIA_BASE_URL,
+    timeout: 120000,
+    maxRetries: 1,
+  });
 
   try {
-    const interaction = await ai.interactions.create(
-      {
-        model,
-        system_instruction: SYSTEM_INSTRUCTION,
-        input: buildPrompt(params),
-        response_format: {
-          type: 'text',
-          mime_type: 'application/json',
+    const completion = await client.chat.completions.create({
+      model,
+      messages: [
+        { role: 'system', content: SYSTEM_INSTRUCTION },
+        { role: 'user', content: buildPrompt(params) },
+      ],
+      response_format: {
+        type: 'json_schema',
+        json_schema: {
+          name: 'release_metadata',
+          strict: true,
           schema: RELEASE_METADATA_SCHEMA,
         },
-        store: false,
       },
-      {
-        timeout_ms: 30000,
-        retries: { strategy: 'none' },
-      }
-    );
+      stream: false,
+    });
 
-    const rawText = extractJsonText(interaction);
+    const choice = completion?.choices?.[0];
+    if (!choice || choice.finish_reason === 'length') {
+      throw new ServiceError('AI service returned an incomplete generation.', 502);
+    }
+
+    const rawText = choice.message?.content;
     return parseAndValidateAiResponse(rawText);
   } catch (error) {
-    const status = getErrorStatus(error) ?? 'unknown';
+    const status = error?.status ?? 'unknown';
     console.error(
-      `[GeminiService] Error during interaction (model=${model}, status=${status}): ${sanitizeErrorForLog(error)}`
+      `[NvidiaService] Error during completion (model=${model}, status=${status}): ${sanitizeErrorForLog(error)}`
     );
-    throw mapGeminiError(error);
+    throw mapNvidiaError(error);
   }
 }

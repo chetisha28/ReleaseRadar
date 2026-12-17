@@ -1,1 +1,49 @@
 @import "tailwindcss";
+
+@theme {
+  --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
+  --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --color-studio-bg: #141414;
+  --color-studio-surface: #242321;
+  --color-studio-recessed: #1B1A18;
+  --color-studio-ivory: #F2EFE8;
+  --color-studio-stone: #A5A198;
+  --color-studio-gold: #D6A45D;
+  --color-studio-border: #373631;
+}
+
+@layer base {
+  html {
+    background-color: #141414;
+    color: #F2EFE8;
+    font-family: var(--font-sans);
+    color-scheme: dark;
+  }
+
+  /* Subtle film-grain-inspired surface feel without heavy visual noise */
+  body {
+    background-color: #141414;
+    background-image: radial-gradient(circle at 50% 0%, rgba(214, 164, 93, 0.035), transparent 55%);
+    min-height: 100vh;
+  }
+
+  ::selection {
+    background-color: rgba(214, 164, 93, 0.25);
+    color: #F2EFE8;
+  }
+}
+
+@keyframes studioPulse {
+  0%, 100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
+.studio-pulse {
+  animation: studioPulse 2.2s ease-in-out infinite;
+}

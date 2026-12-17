@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { generateReleaseMetadata, ServiceError } from '../services/gemini.service.js';
+import { generateReleaseMetadata, ServiceError } from '../services/nvidia.service.js';
 import { validateGenerateRequest } from '../utils/validateGenerateRequest.js';
 
 const router = Router();
