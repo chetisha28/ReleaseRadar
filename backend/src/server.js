@@ -1,0 +1,41 @@
+import './config/env.js';
+import cors from 'cors';
+import express from 'express';
+import generateRoutes from './routes/generate.routes.js';
+import healthRoutes from './routes/health.routes.js';
+
+const app = express();
+const PORT = process.env.PORT || 5000;
+const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+
+// Allow requests from the frontend dev server
+app.use(cors({ origin: CLIENT_URL }));
+
+// Parse incoming JSON payloads
+app.use(express.json());
+
+// API routes
+app.use('/api', healthRoutes);
+app.use('/api', generateRoutes);
+
+// Handle malformed JSON bodies without exposing stack traces
+app.use((err, req, res, next) => {
+  if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+    return res.status(400).json({ error: 'Invalid JSON in request body.' });
+  }
+  return next(err);
+});
+
+app.use((err, req, res, _next) => {
+  console.error('[Server] Unhandled error:', err?.name || 'Error');
+  return res.status(500).json({ error: 'Internal server error.' });
+});
+
+app.listen(PORT, () => {
+  const geminiStatus = process.env.GEMINI_API_KEY?.trim()
+    ? 'configured'
+    : 'missing';
+
+  console.log(`ReleaseKit backend running on http://localhost:${PORT}`);
+  console.log(`GEMINI_API_KEY status: ${geminiStatus}`);
+});

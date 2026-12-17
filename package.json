@@ -1,0 +1,15 @@
+{
+  "name": "releasekit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ReleaseKit — AI-powered YouTube Release Assistant for a creative music and film studio",
+  "scripts": {
+    "install:backend": "npm --prefix backend install",
+    "install:frontend": "npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "start:backend": "npm --prefix backend run start",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:frontend": "npm --prefix frontend run build",
+    "lint:frontend": "npm --prefix frontend run lint"
+  }
+}
