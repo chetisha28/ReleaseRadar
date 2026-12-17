@@ -9,7 +9,6 @@ const INITIAL_FORM = {
   mediaType: 'song',
   topic: '',
   mood: 'Nostalgic',
-  language: 'English',
   style: 'creative',
 };
 
@@ -42,7 +41,6 @@ function App() {
       mediaType: sample.mediaType,
       topic: sample.topic,
       mood: sample.mood,
-      language: sample.language,
       style: sample.style,
     });
     setValidationError('');
@@ -64,7 +62,6 @@ function App() {
       mediaType: form.mediaType,
       topic: trimmedTopic,
       mood: form.mood,
-      language: form.language,
       style: form.style,
     };
 

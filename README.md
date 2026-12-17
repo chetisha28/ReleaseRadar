@@ -135,7 +135,6 @@ curl -X POST http://localhost:5000/api/generate \
     "mediaType": "song",
     "topic": "A nostalgic indie song about childhood memories",
     "mood": "Nostalgic",
-    "language": "English",
     "style": "creative"
   }'
 ```

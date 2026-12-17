@@ -9,8 +9,6 @@ export const ALLOWED_MOODS = [
   'Experimental',
 ];
 
-export const ALLOWED_LANGUAGES = ['English', 'Hindi', 'Hinglish', 'Other'];
-
 export const ALLOWED_STYLES = ['seo', 'creative', 'cinematic'];
 
 const MAX_TOPIC_LENGTH = 600;
@@ -28,7 +26,7 @@ export function validateGenerateRequest(body) {
   }
 
   const errors = [];
-  const { mediaType, topic, mood, language, style } = body;
+  const { mediaType, topic, mood, style } = body;
 
   if (!ALLOWED_MEDIA_TYPES.includes(mediaType)) {
     errors.push(`mediaType must be one of: ${ALLOWED_MEDIA_TYPES.join(', ')}.`);
@@ -45,10 +43,6 @@ export function validateGenerateRequest(body) {
     errors.push(`mood must be one of: ${ALLOWED_MOODS.join(', ')}.`);
   }
 
-  if (!ALLOWED_LANGUAGES.includes(language)) {
-    errors.push(`language must be one of: ${ALLOWED_LANGUAGES.join(', ')}.`);
-  }
-
   if (!ALLOWED_STYLES.includes(style)) {
     errors.push(`style must be one of: ${ALLOWED_STYLES.join(', ')}.`);
   }
@@ -63,7 +57,6 @@ export function validateGenerateRequest(body) {
       mediaType,
       topic: trimmedTopic,
       mood,
-      language,
       style,
     },
   };

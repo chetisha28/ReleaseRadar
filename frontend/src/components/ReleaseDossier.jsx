@@ -54,7 +54,7 @@ function EmptyDossier() {
         {[
           { code: '01', title: 'Five Title Takes', note: 'With creative angles & studio pick' },
           { code: '02', title: 'Release Copy', note: 'Grounded, ready-to-paste description' },
-          { code: '03', title: '8–12 Hashtags', note: 'Tuned to mood, format & language' },
+          { code: '03', title: '8–12 Hashtags', note: 'Tuned to mood, format & style' },
         ].map((slot) => (
           <div key={slot.code} className="space-y-1.5">
             <span className="font-mono text-[11px] text-[#D6A45D]">{slot.code}</span>
@@ -80,7 +80,7 @@ function LoadingDossier({ brief }) {
           </h2>
         </div>
         <span className="font-mono text-xs text-[#A5A198] uppercase">
-          {brief.mood} · {brief.language}
+          {brief.mood} · {brief.style}
         </span>
       </div>
 
@@ -177,7 +177,7 @@ export default function ReleaseDossier({
         <div className="space-y-1">
           <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#A5A198]">
             Slate 02 // {lastBrief?.mediaType === 'shortFilm' ? 'Short Film' : 'Song'} ·{' '}
-            {lastBrief?.mood} · {lastBrief?.language} · {lastBrief?.style}
+            {lastBrief?.mood} · {lastBrief?.style}
           </p>
           <h2 className="font-serif text-3xl text-[#F2EFE8]">
             Release Dossier

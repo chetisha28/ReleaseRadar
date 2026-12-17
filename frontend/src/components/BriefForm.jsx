@@ -1,5 +1,4 @@
 import {
-  LANGUAGES,
   MAX_TOPIC_LENGTH,
   MEDIA_TYPES,
   MOODS,
@@ -156,55 +155,31 @@ export default function BriefForm({
           </div>
         </div>
 
-        {/* 04. Language & Packaging Style */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div className="space-y-2.5">
-            <label
-              htmlFor="language-select"
-              className="block font-mono text-[11px] uppercase tracking-[0.18em] text-[#A5A198]"
-            >
-              04 · Language
-            </label>
-            <select
-              id="language-select"
-              disabled={loading}
-              value={form.language}
-              onChange={(e) => onChange('language', e.target.value)}
-              className="w-full bg-[#141414] border border-[#373631] focus:border-[#D6A45D] focus:outline-none px-3.5 py-2.5 text-sm text-[#F2EFE8] transition-colors duration-200 cursor-pointer"
-            >
-              {LANGUAGES.map((lang) => (
-                <option key={lang} value={lang} className="bg-[#141414] text-[#F2EFE8]">
-                  {lang}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-2.5">
-            <label className="block font-mono text-[11px] uppercase tracking-[0.18em] text-[#A5A198]">
-              05 · Editorial Style
-            </label>
-            <div className="grid grid-cols-3 gap-1.5">
-              {STYLES.map((item) => {
-                const selected = form.style === item.value;
-                return (
-                  <button
-                    key={item.value}
-                    type="button"
-                    disabled={loading}
-                    title={item.hint}
-                    onClick={() => onChange('style', item.value)}
-                    className={`px-2 py-2.5 text-xs font-medium border transition-colors duration-200 cursor-pointer ${
-                      selected
-                        ? 'border-[#D6A45D] text-[#D6A45D] bg-[#141414]/65'
-                        : 'border-[#373631] text-[#A5A198] bg-[#141414]/25 hover:border-[#A5A198]/50 hover:text-[#F2EFE8]'
-                    }`}
-                  >
-                    {item.value === 'seo' ? 'SEO' : item.label}
-                  </button>
-                );
-              })}
-            </div>
+        {/* 04. Editorial Style */}
+        <div className="space-y-2.5">
+          <label className="block font-mono text-[11px] uppercase tracking-[0.18em] text-[#A5A198]">
+            04 · Editorial Style
+          </label>
+          <div className="grid grid-cols-3 gap-2">
+            {STYLES.map((item) => {
+              const selected = form.style === item.value;
+              return (
+                <button
+                  key={item.value}
+                  type="button"
+                  disabled={loading}
+                  title={item.hint}
+                  onClick={() => onChange('style', item.value)}
+                  className={`px-3 py-2.5 text-xs font-medium border transition-colors duration-200 cursor-pointer ${
+                    selected
+                      ? 'border-[#D6A45D] text-[#D6A45D] bg-[#141414]/65'
+                      : 'border-[#373631] text-[#A5A198] bg-[#141414]/25 hover:border-[#A5A198]/50 hover:text-[#F2EFE8]'
+                  }`}
+                >
+                  {item.value === 'seo' ? 'SEO' : item.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
