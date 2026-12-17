@@ -39,6 +39,40 @@ export const STYLES = [
 ];
 
 export const MAX_TOPIC_LENGTH = 600;
+export const MAX_REFINEMENT_INSTRUCTION_LENGTH = 400;
+
+export const REFINEMENT_PRESETS = {
+  title: [
+    'Make it shorter',
+    'Make it more emotional',
+    'Make it more mysterious',
+    'Make it more poetic',
+    'Make it more catchy',
+    'Make it more SEO-friendly',
+  ],
+  titles: [
+    'Make them shorter',
+    'Make them more emotional',
+    'Make them more mysterious',
+    'Make them more poetic',
+    'Make them more catchy',
+    'Make them more SEO-friendly',
+  ],
+  description: [
+    'Make it more engaging',
+    'Make it more emotional',
+    'Make it more cinematic',
+    'Make it more natural',
+    'Make it more detailed',
+    'Improve the opening hook',
+  ],
+  hashtags: [
+    'More niche hashtags',
+    'More genre-specific hashtags',
+    'More discoverable hashtags',
+    'More audience-specific hashtags',
+  ],
+};
 
 export const SAMPLE_BRIEFS = [
   {

@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { CheckIcon, CopyIcon } from './Icons';
+import RefinementComparison from './RefinementComparison';
+import RefinementPanel from './RefinementPanel';
 
 async function copyText(text) {
   if (navigator.clipboard?.writeText) {
@@ -29,6 +31,23 @@ function CopyButton({ label = 'Copy', copied, onClick }) {
     >
       {copied ? <CheckIcon className="w-3 h-3" /> : <CopyIcon className="w-3 h-3" />}
       <span>{copied ? 'Copied' : label}</span>
+    </button>
+  );
+}
+
+function RefineButton({ label = 'Refine', active, disabled, onClick }) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`inline-flex items-center px-2.5 py-1 border text-[11px] font-mono transition-colors duration-200 cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+        active
+          ? 'border-[#D6A45D] text-[#D6A45D] bg-[#141414]/60'
+          : 'border-[#373631] text-[#A5A198] hover:border-[#D6A45D]/70 hover:text-[#F2EFE8]'
+      }`}
+    >
+      {label}
     </button>
   );
 }
@@ -86,7 +105,7 @@ function LoadingDossier({ brief }) {
 
       <p className="text-sm text-[#A5A198] leading-relaxed max-w-lg">
         Crafting five title directions, weighing the strongest hook, and writing copy
-        grounded strictly in your brief. This typically takes 15–45 seconds.
+        grounded strictly in your brief.
       </p>
 
       <div className="space-y-3 pt-2">
@@ -114,6 +133,20 @@ export default function ReleaseDossier({
   loading,
   error,
   onRetry,
+  savedRelease,
+  hasUnsavedChanges,
+  onOpenSaveDialog,
+  onSaveChanges,
+  activeRefinement,
+  pendingRefinement,
+  refining,
+  refineError,
+  onStartRefine,
+  onCancelRefine,
+  onApplyRefine,
+  onAcceptRefinement,
+  onKeepOriginal,
+  onTryAnotherRefinement,
 }) {
   const [copiedKey, setCopiedKey] = useState(null);
 
@@ -170,6 +203,12 @@ export default function ReleaseDossier({
     result.hashtags.join(' '),
   ].join('\n');
 
+  const isTarget = (section, titleIndex = undefined) =>
+    activeRefinement?.section === section && activeRefinement?.titleIndex === titleIndex;
+
+  const isPendingTarget = (section, titleIndex = undefined) =>
+    pendingRefinement?.section === section && pendingRefinement?.titleIndex === titleIndex;
+
   return (
     <div className="space-y-8">
       {/* Dossier Header */}
@@ -180,20 +219,54 @@ export default function ReleaseDossier({
             {lastBrief?.mood} · {lastBrief?.style}
           </p>
           <h2 className="font-serif text-3xl text-[#F2EFE8]">
-            Release Dossier
+            {savedRelease ? savedRelease.name : 'Release Dossier'}
           </h2>
+          {savedRelease && (
+            <p className="font-mono text-[11px] uppercase tracking-wider text-[#A5A198]">
+              Saved Release
+              {hasUnsavedChanges && (
+                <span className="text-[#D6A45D]"> · Unsaved edits</span>
+              )}
+            </p>
+          )}
         </div>
 
-        <CopyButton
-          label="Copy Full Kit"
-          copied={copiedKey === 'full-kit'}
-          onClick={() => handleCopy('full-kit', fullPackageText)}
-        />
+        <div className="flex flex-wrap items-center gap-2.5">
+          <CopyButton
+            label="Copy Full Kit"
+            copied={copiedKey === 'full-kit'}
+            onClick={() => handleCopy('full-kit', fullPackageText)}
+          />
+
+          {savedRelease ? (
+            <button
+              type="button"
+              disabled={refining}
+              onClick={onSaveChanges}
+              className={`px-4 py-1.5 text-xs font-medium tracking-wide transition-colors duration-200 cursor-pointer disabled:opacity-40 ${
+                hasUnsavedChanges
+                  ? 'bg-[#D6A45D] hover:bg-[#DFB270] text-[#141414]'
+                  : 'border border-[#D6A45D]/70 text-[#D6A45D] hover:bg-[#D6A45D] hover:text-[#141414]'
+              }`}
+            >
+              Save Changes
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={refining}
+              onClick={onOpenSaveDialog}
+              className="px-4 py-1.5 bg-[#D6A45D] hover:bg-[#DFB270] text-[#141414] text-xs font-medium tracking-wide transition-colors duration-200 cursor-pointer disabled:opacity-40"
+            >
+              Save Release
+            </button>
+          )}
+        </div>
       </div>
 
       {/* 01. Title Suggestions */}
       <section className="border border-[#373631] bg-[#242321] p-6 sm:p-8 space-y-5">
-        <div className="flex items-baseline justify-between gap-4 border-b border-[#373631] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#373631] pb-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#A5A198]">
               01 · Title Takes
@@ -202,8 +275,45 @@ export default function ReleaseDossier({
               Five Editorial Directions
             </h3>
           </div>
-          <span className="font-mono text-[11px] text-[#A5A198]">05 / 05</span>
+
+          <div className="flex items-center gap-2.5">
+            <span className="font-mono text-[11px] text-[#A5A198]">05 / 05</span>
+            <RefineButton
+              label="Refine All 5"
+              active={isTarget('titles')}
+              disabled={refining}
+              onClick={() =>
+                onStartRefine({
+                  section: 'titles',
+                  label: 'All 5 Titles',
+                })
+              }
+            />
+          </div>
         </div>
+
+        {isTarget('titles') && (
+          <RefinementPanel
+            key="panel-titles"
+            targetLabel={activeRefinement.label}
+            section="titles"
+            initialInstruction={activeRefinement.initialInstruction || ''}
+            loading={refining}
+            error={refineError}
+            onApply={onApplyRefine}
+            onCancel={onCancelRefine}
+          />
+        )}
+
+        {isPendingTarget('titles') && (
+          <RefinementComparison
+            pending={pendingRefinement}
+            disabled={refining}
+            onAccept={onAcceptRefinement}
+            onKeepOriginal={onKeepOriginal}
+            onTryAnother={onTryAnotherRefinement}
+          />
+        )}
 
         <div className="divide-y divide-[#373631] border border-[#373631]">
           {result.titles.map((item, index) => {
@@ -213,7 +323,7 @@ export default function ReleaseDossier({
             return (
               <article
                 key={`${takeNumber}-${item.text}`}
-                className={`p-5 transition-colors duration-200 ${
+                className={`p-5 transition-colors duration-200 space-y-4 ${
                   isRecommended
                     ? 'bg-[#2A2824] border-l-2 border-l-[#D6A45D]'
                     : 'bg-[#141414]/35 hover:bg-[#141414]/55'
@@ -259,7 +369,19 @@ export default function ReleaseDossier({
                     )}
                   </div>
 
-                  <div className="shrink-0">
+                  <div className="shrink-0 flex items-center gap-1.5">
+                    <RefineButton
+                      label="Refine"
+                      active={isTarget('title', index)}
+                      disabled={refining}
+                      onClick={() =>
+                        onStartRefine({
+                          section: 'title',
+                          titleIndex: index,
+                          label: `Take ${takeNumber}`,
+                        })
+                      }
+                    />
                     <CopyButton
                       label="Copy"
                       copied={copiedKey === `title-${index}`}
@@ -267,6 +389,29 @@ export default function ReleaseDossier({
                     />
                   </div>
                 </div>
+
+                {isTarget('title', index) && (
+                  <RefinementPanel
+                    key={`panel-title-${index}`}
+                    targetLabel={activeRefinement.label}
+                    section="title"
+                    initialInstruction={activeRefinement.initialInstruction || ''}
+                    loading={refining}
+                    error={refineError}
+                    onApply={onApplyRefine}
+                    onCancel={onCancelRefine}
+                  />
+                )}
+
+                {isPendingTarget('title', index) && (
+                  <RefinementComparison
+                    pending={pendingRefinement}
+                    disabled={refining}
+                    onAccept={onAcceptRefinement}
+                    onKeepOriginal={onKeepOriginal}
+                    onTryAnother={onTryAnotherRefinement}
+                  />
+                )}
               </article>
             );
           })}
@@ -275,7 +420,7 @@ export default function ReleaseDossier({
 
       {/* 02. YouTube Description */}
       <section className="border border-[#373631] bg-[#242321] p-6 sm:p-8 space-y-4">
-        <div className="flex items-center justify-between gap-4 border-b border-[#373631] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#373631] pb-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#A5A198]">
               02 · Liner Notes
@@ -284,12 +429,49 @@ export default function ReleaseDossier({
               YouTube Description
             </h3>
           </div>
-          <CopyButton
-            label="Copy Description"
-            copied={copiedKey === 'description'}
-            onClick={() => handleCopy('description', result.description)}
-          />
+
+          <div className="flex items-center gap-2">
+            <RefineButton
+              label="Refine Description"
+              active={isTarget('description')}
+              disabled={refining}
+              onClick={() =>
+                onStartRefine({
+                  section: 'description',
+                  label: 'YouTube Description',
+                })
+              }
+            />
+            <CopyButton
+              label="Copy Description"
+              copied={copiedKey === 'description'}
+              onClick={() => handleCopy('description', result.description)}
+            />
+          </div>
         </div>
+
+        {isTarget('description') && (
+          <RefinementPanel
+            key="panel-description"
+            targetLabel={activeRefinement.label}
+            section="description"
+            initialInstruction={activeRefinement.initialInstruction || ''}
+            loading={refining}
+            error={refineError}
+            onApply={onApplyRefine}
+            onCancel={onCancelRefine}
+          />
+        )}
+
+        {isPendingTarget('description') && (
+          <RefinementComparison
+            pending={pendingRefinement}
+            disabled={refining}
+            onAccept={onAcceptRefinement}
+            onKeepOriginal={onKeepOriginal}
+            onTryAnother={onTryAnotherRefinement}
+          />
+        )}
 
         <div className="bg-[#141414]/45 border border-[#373631] p-5">
           <p className="text-sm sm:text-[15px] text-[#F2EFE8] leading-relaxed whitespace-pre-line">
@@ -300,7 +482,7 @@ export default function ReleaseDossier({
 
       {/* 03. Hashtags */}
       <section className="border border-[#373631] bg-[#242321] p-6 sm:p-8 space-y-4">
-        <div className="flex items-center justify-between gap-4 border-b border-[#373631] pb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#373631] pb-4">
           <div>
             <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-[#A5A198]">
               03 · Discovery Tags ({result.hashtags.length})
@@ -309,12 +491,49 @@ export default function ReleaseDossier({
               Hashtags
             </h3>
           </div>
-          <CopyButton
-            label="Copy All"
-            copied={copiedKey === 'hashtags'}
-            onClick={() => handleCopy('hashtags', result.hashtags.join(' '))}
-          />
+
+          <div className="flex items-center gap-2">
+            <RefineButton
+              label="Refine Hashtags"
+              active={isTarget('hashtags')}
+              disabled={refining}
+              onClick={() =>
+                onStartRefine({
+                  section: 'hashtags',
+                  label: 'Hashtags',
+                })
+              }
+            />
+            <CopyButton
+              label="Copy All"
+              copied={copiedKey === 'hashtags'}
+              onClick={() => handleCopy('hashtags', result.hashtags.join(' '))}
+            />
+          </div>
         </div>
+
+        {isTarget('hashtags') && (
+          <RefinementPanel
+            key="panel-hashtags"
+            targetLabel={activeRefinement.label}
+            section="hashtags"
+            initialInstruction={activeRefinement.initialInstruction || ''}
+            loading={refining}
+            error={refineError}
+            onApply={onApplyRefine}
+            onCancel={onCancelRefine}
+          />
+        )}
+
+        {isPendingTarget('hashtags') && (
+          <RefinementComparison
+            pending={pendingRefinement}
+            disabled={refining}
+            onAccept={onAcceptRefinement}
+            onKeepOriginal={onKeepOriginal}
+            onTryAnother={onTryAnotherRefinement}
+          />
+        )}
 
         <div className="flex flex-wrap gap-2">
           {result.hashtags.map((tag, index) => {

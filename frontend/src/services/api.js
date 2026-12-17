@@ -11,10 +11,10 @@ export async function checkBackendHealth(signal) {
   }
 }
 
-export async function generateReleaseKit(payload) {
+async function postJson(path, payload, fallbackError) {
   let response;
   try {
-    response = await fetch(`${API_BASE_URL}/api/generate`, {
+    response = await fetch(`${API_BASE_URL}${path}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -37,8 +37,16 @@ export async function generateReleaseKit(payload) {
       Array.isArray(data?.details) && data.details.length > 0
         ? ` ${data.details.join(' ')}`
         : '';
-    throw new Error(`${data?.error || 'Generation request failed.'}${detailText}`);
+    throw new Error(`${data?.error || fallbackError}${detailText}`);
   }
 
   return data;
+}
+
+export function generateReleaseKit(payload) {
+  return postJson('/api/generate', payload, 'Generation request failed.');
+}
+
+export function refineReleaseSection(payload) {
+  return postJson('/api/refine', payload, 'Refinement request failed.');
 }

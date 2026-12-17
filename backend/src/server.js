@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import generateRoutes from './routes/generate.routes.js';
 import healthRoutes from './routes/health.routes.js';
+import refineRoutes from './routes/refine.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -17,6 +18,7 @@ app.use(express.json());
 // API routes
 app.use('/api', healthRoutes);
 app.use('/api', generateRoutes);
+app.use('/api', refineRoutes);
 
 // Handle malformed JSON bodies without exposing stack traces
 app.use((err, req, res, next) => {
