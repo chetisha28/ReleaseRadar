@@ -7,10 +7,18 @@ import refineRoutes from './routes/refine.routes.js';
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const CLIENT_URL = process.env.CLIENT_URL || 'http://localhost:5173';
+const rawClientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+const allowedOrigins = rawClientUrl
+  .split(',')
+  .map((url) => url.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
 
-// Allow requests from the frontend dev server
-app.use(cors({ origin: CLIENT_URL }));
+// Allow requests from the configured frontend origin(s), ignoring trailing slashes
+app.use(
+  cors({
+    origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins,
+  })
+);
 
 // Parse incoming JSON payloads
 app.use(express.json());
